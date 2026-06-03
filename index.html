@@ -1,0 +1,566 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>UltraCombat</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: Arial, Helvetica, sans-serif;
+      background: #101418;
+      color: #edf2f7;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+    }
+
+    main {
+      width: min(760px, 100%);
+    }
+
+    h1 {
+      margin: 0 0 16px;
+      font-size: 32px;
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 12px;
+      align-items: end;
+    }
+
+    label {
+      display: grid;
+      gap: 6px;
+      color: #cbd5e1;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    select,
+    button {
+      min-height: 42px;
+      border-radius: 6px;
+      font: inherit;
+    }
+
+    select {
+      border: 1px solid #374151;
+      padding: 0 10px;
+      background: #161b22;
+      color: #edf2f7;
+    }
+
+    button {
+      border: 0;
+      padding: 10px 14px;
+      background: #e2b714;
+      color: #151515;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .arena {
+      position: relative;
+      height: 300px;
+      margin-top: 18px;
+      overflow: hidden;
+      border: 1px solid #2d3748;
+      border-radius: 8px;
+      background:
+        linear-gradient(#1f2937 0 58%, #263241 58% 59%, #151a20 59%),
+        repeating-linear-gradient(90deg, transparent 0 54px, rgba(255, 255, 255, 0.03) 54px 56px);
+    }
+
+    .arena::before {
+      content: "";
+      position: absolute;
+      left: 6%;
+      right: 6%;
+      bottom: 44px;
+      height: 5px;
+      background: #e2b714;
+      box-shadow: 0 18px 0 #374151;
+    }
+
+    .name-tag {
+      position: absolute;
+      top: 16px;
+      min-width: 160px;
+      padding: 8px 10px;
+      border: 1px solid #374151;
+      border-radius: 6px;
+      background: rgba(15, 23, 42, 0.86);
+      color: #edf2f7;
+      font-size: 14px;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    .name-tag.left {
+      left: 16px;
+    }
+
+    .name-tag.right {
+      right: 16px;
+    }
+
+    .fighter-sprite {
+      position: absolute;
+      bottom: 64px;
+      width: 86px;
+      height: 128px;
+      transform-origin: center bottom;
+    }
+
+    .fighter-sprite.left {
+      left: 18%;
+    }
+
+    .fighter-sprite.right {
+      right: 18%;
+      transform: scaleX(-1);
+    }
+
+    .head,
+    .body,
+    .arm,
+    .leg {
+      position: absolute;
+      background: var(--accent);
+    }
+
+    .head {
+      top: 0;
+      left: 29px;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      box-shadow: inset -6px -4px 0 rgba(0, 0, 0, 0.2);
+    }
+
+    .body {
+      top: 34px;
+      left: 34px;
+      width: 22px;
+      height: 52px;
+      border-radius: 12px;
+      background: #e6edf3;
+    }
+
+    .arm,
+    .leg {
+      width: 14px;
+      height: 48px;
+      border-radius: 10px;
+      transform-origin: top center;
+    }
+
+    .arm.front {
+      top: 38px;
+      left: 48px;
+      transform: rotate(-72deg);
+    }
+
+    .arm.back {
+      top: 40px;
+      left: 26px;
+      transform: rotate(46deg);
+      opacity: 0.86;
+    }
+
+    .leg.front {
+      top: 82px;
+      left: 47px;
+      height: 56px;
+      transform: rotate(-16deg);
+    }
+
+    .leg.back {
+      top: 82px;
+      left: 29px;
+      height: 56px;
+      transform: rotate(18deg);
+      opacity: 0.86;
+    }
+
+    .impact {
+      position: absolute;
+      left: 50%;
+      top: 46%;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #f97316;
+      box-shadow: 0 0 0 0 rgba(249, 115, 22, 0.58);
+      opacity: 0;
+      transform: translate(-50%, -50%);
+    }
+
+    .result-banner {
+      position: absolute;
+      left: 50%;
+      bottom: 18px;
+      width: min(520px, calc(100% - 32px));
+      padding: 10px 12px;
+      border-radius: 6px;
+      background: rgba(226, 183, 20, 0.96);
+      color: #151515;
+      font-weight: 800;
+      text-align: center;
+      transform: translateX(-50%);
+    }
+
+    .arena.fighting .fighter-sprite.left {
+      animation: left-fight 1.8s ease-in-out forwards;
+    }
+
+    .arena.fighting .fighter-sprite.right {
+      animation: right-fight 1.8s ease-in-out forwards;
+    }
+
+    .arena.fighting .fighter-sprite .arm.front {
+      animation: punch 0.42s ease-in-out 4;
+    }
+
+    .arena.fighting .impact {
+      animation: impact-flash 0.32s ease-out 1.15s 2;
+    }
+
+    .arena.left-wins .fighter-sprite.left {
+      animation: left-winner 2.6s ease-in-out forwards;
+    }
+
+    .arena.left-wins .fighter-sprite.right {
+      animation: right-loses 2.6s ease-in-out forwards;
+    }
+
+    .arena.right-wins .fighter-sprite.left {
+      animation: left-loses 2.6s ease-in-out forwards;
+    }
+
+    .arena.right-wins .fighter-sprite.right {
+      animation: right-winner 2.6s ease-in-out forwards;
+    }
+
+    .arena.draw .fighter-sprite.left {
+      animation: left-draw 2.4s ease-in-out forwards;
+    }
+
+    .arena.draw .fighter-sprite.right {
+      animation: right-draw 2.4s ease-in-out forwards;
+    }
+
+    @keyframes left-fight {
+      0% { transform: translateX(0); }
+      45% { transform: translateX(72px); }
+      75% { transform: translateX(54px); }
+      100% { transform: translateX(0); }
+    }
+
+    @keyframes right-fight {
+      0% { transform: scaleX(-1) translateX(0); }
+      45% { transform: scaleX(-1) translateX(72px); }
+      75% { transform: scaleX(-1) translateX(54px); }
+      100% { transform: scaleX(-1) translateX(0); }
+    }
+
+    @keyframes punch {
+      0%, 100% { transform: rotate(-72deg); }
+      50% { transform: rotate(-104deg) translateY(-3px); }
+    }
+
+    @keyframes impact-flash {
+      0% { opacity: 0; box-shadow: 0 0 0 0 rgba(249, 115, 22, 0.58); }
+      45% { opacity: 1; box-shadow: 0 0 0 18px rgba(249, 115, 22, 0); }
+      100% { opacity: 0; }
+    }
+
+    @keyframes left-winner {
+      0% { transform: translateX(0); }
+      45% { transform: translateX(72px); }
+      72% { transform: translateX(110px); }
+      100% { transform: translateX(80px) translateY(-10px); }
+    }
+
+    @keyframes right-winner {
+      0% { transform: scaleX(-1) translateX(0); }
+      45% { transform: scaleX(-1) translateX(72px); }
+      72% { transform: scaleX(-1) translateX(110px); }
+      100% { transform: scaleX(-1) translateX(80px) translateY(-10px); }
+    }
+
+    @keyframes right-loses {
+      0% { transform: scaleX(-1) translateX(0); }
+      45% { transform: scaleX(-1) translateX(72px); }
+      72% { transform: scaleX(-1) translateX(-18px) rotate(0); }
+      100% { transform: scaleX(-1) translateX(-54px) rotate(-82deg); }
+    }
+
+    @keyframes left-loses {
+      0% { transform: translateX(0); }
+      45% { transform: translateX(72px); }
+      72% { transform: translateX(-18px) rotate(0); }
+      100% { transform: translateX(-54px) rotate(-82deg); }
+    }
+
+    @keyframes left-draw {
+      0% { transform: translateX(0); }
+      45% { transform: translateX(72px); }
+      100% { transform: translateX(-6px) rotate(-8deg); }
+    }
+
+    @keyframes right-draw {
+      0% { transform: scaleX(-1) translateX(0); }
+      45% { transform: scaleX(-1) translateX(72px); }
+      100% { transform: scaleX(-1) translateX(-6px) rotate(-8deg); }
+    }
+
+    pre {
+      margin-top: 18px;
+      padding: 18px;
+      border: 1px solid #2d3748;
+      border-radius: 8px;
+      background: #161b22;
+      color: #e6edf3;
+      white-space: pre-wrap;
+      line-height: 1.45;
+      min-height: 360px;
+    }
+
+    @media (max-width: 720px) {
+      .controls {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>UltraCombat</h1>
+    <div class="controls">
+      <label>
+        Lutador
+        <select id="fighter"></select>
+      </label>
+      <label>
+        Desafiante
+        <select id="challenger"></select>
+      </label>
+      <button type="button" id="fight">Rodar luta</button>
+    </div>
+    <section class="arena" id="arena" aria-label="Arena de luta 2D">
+      <div class="name-tag left" id="leftName"></div>
+      <div class="name-tag right" id="rightName"></div>
+      <div class="fighter-sprite left" id="leftSprite" style="--accent: #38bdf8">
+        <span class="head"></span>
+        <span class="body"></span>
+        <span class="arm front"></span>
+        <span class="arm back"></span>
+        <span class="leg front"></span>
+        <span class="leg back"></span>
+      </div>
+      <div class="fighter-sprite right" id="rightSprite" style="--accent: #fb7185">
+        <span class="head"></span>
+        <span class="body"></span>
+        <span class="arm front"></span>
+        <span class="arm back"></span>
+        <span class="leg front"></span>
+        <span class="leg back"></span>
+      </div>
+      <div class="impact"></div>
+      <div class="result-banner" id="resultBanner">Escolha os lutadores</div>
+    </section>
+    <pre id="output"></pre>
+  </main>
+
+  <script>
+    class Lutador {
+      constructor(nome, nacionalidade, idade, altura, peso, vitorias, derrotas, empates) {
+        this.nome = nome;
+        this.nacionalidade = nacionalidade;
+        this.idade = idade;
+        this.altura = altura;
+        this.peso = peso;
+        this.vitorias = vitorias;
+        this.derrotas = derrotas;
+        this.empates = empates;
+        this.categoria = this.definirCategoria();
+      }
+
+      definirCategoria() {
+        if (this.peso < 52.2) return "Inválido";
+        if (this.peso <= 70.3) return "Peso Leve";
+        if (this.peso <= 83.9) return "Peso Médio";
+        if (this.peso <= 120.2) return "Peso Pesado";
+        return "Inválido";
+      }
+
+      ganharLuta() {
+        this.vitorias += 1;
+      }
+
+      perderLuta() {
+        this.derrotas += 1;
+      }
+
+      empatarLuta() {
+        this.empates += 1;
+      }
+
+      apresentar() {
+        return [
+          "--- APRESENTAÇÃO ---",
+          `Lutador: ${this.nome}`,
+          `Origem: ${this.nacionalidade}`,
+          `Peso: ${this.peso}kg`,
+          `Categoria: ${this.categoria}`,
+          `Cartel: ${this.vitorias}V - ${this.derrotas}D - ${this.empates}E`
+        ].join("\n");
+      }
+    }
+
+    class Luta {
+      marcarLuta(l1, l2) {
+        if (l1.categoria === l2.categoria && l1 !== l2) {
+          this.aprovada = true;
+          this.desafiado = l1;
+          this.desafiante = l2;
+        } else {
+          this.aprovada = false;
+          this.desafiado = null;
+          this.desafiante = null;
+        }
+      }
+
+      lutar() {
+        const linhas = [];
+        if (!this.aprovada) {
+          return {
+            texto: "A luta não pode acontecer!",
+            resultado: "invalid",
+            vencedor: null
+          };
+        }
+
+        linhas.push("### LUTADOR ###");
+        linhas.push(this.desafiado.apresentar());
+        linhas.push("");
+        linhas.push("### DESAFIANTE ###");
+        linhas.push(this.desafiante.apresentar());
+
+        const vencedor = Math.floor(Math.random() * 3);
+        linhas.push("");
+        linhas.push("===== RESULTADO =====");
+
+        if (vencedor === 0) {
+          linhas.push("Empatou!");
+          this.desafiante.empatarLuta();
+          this.desafiado.empatarLuta();
+        } else if (vencedor === 1) {
+          linhas.push(`Vitória do desafiado: ${this.desafiado.nome}`);
+          this.desafiado.ganharLuta();
+          this.desafiante.perderLuta();
+        } else {
+          linhas.push(`Vitória do desafiante: ${this.desafiante.nome}`);
+          this.desafiante.ganharLuta();
+          this.desafiado.perderLuta();
+        }
+
+        linhas.push("============================");
+        return {
+          texto: linhas.join("\n"),
+          resultado: vencedor === 0 ? "draw" : "winner",
+          vencedor
+        };
+      }
+    }
+
+    function criarLutadores() {
+      return [
+        new Lutador("Pretty Boy", "França", 31, 1.75, 68.9, 11, 2, 1),
+        new Lutador("Putscript", "Brasil", 29, 1.68, 57.8, 14, 2, 3),
+        new Lutador("Snapshadow", "EUA", 35, 1.65, 80.9, 14, 2, 1),
+        new Lutador("Dead Code", "Austrália", 38, 1.93, 81.6, 13, 0, 2),
+        new Lutador("Ufocobol", "Brasil", 37, 1.70, 119.3, 5, 4, 3),
+        new Lutador("Nerdaart", "EUA", 30, 1.81, 105.7, 12, 2, 4)
+      ];
+    }
+
+    const lutadores = criarLutadores();
+
+    function preencherSeletores() {
+      const fighter = document.getElementById("fighter");
+      const challenger = document.getElementById("challenger");
+
+      lutadores.forEach((lutador, index) => {
+        const texto = `${lutador.nome} - ${lutador.categoria}`;
+        fighter.add(new Option(texto, index));
+        challenger.add(new Option(texto, index));
+      });
+
+      fighter.value = "0";
+      challenger.value = "1";
+    }
+
+    function rodar() {
+      const fighterIndex = Number(document.getElementById("fighter").value);
+      const challengerIndex = Number(document.getElementById("challenger").value);
+      const fighter = lutadores[fighterIndex];
+      const challenger = lutadores[challengerIndex];
+      const uec01 = new Luta();
+      uec01.marcarLuta(fighter, challenger);
+      const resultado = uec01.lutar();
+      document.getElementById("output").textContent = resultado.texto;
+      animarLuta(fighter, challenger, resultado);
+    }
+
+    function animarLuta(fighter, challenger, resultado) {
+      const arena = document.getElementById("arena");
+      const leftName = document.getElementById("leftName");
+      const rightName = document.getElementById("rightName");
+      const resultBanner = document.getElementById("resultBanner");
+
+      leftName.textContent = fighter.nome;
+      rightName.textContent = challenger.nome;
+      arena.className = "arena";
+
+      if (resultado.resultado === "invalid") {
+        resultBanner.textContent = "Luta recusada: escolha categorias iguais e lutadores diferentes.";
+        return;
+      }
+
+      resultBanner.textContent = "Lutando...";
+      void arena.offsetWidth;
+      arena.classList.add("fighting");
+
+      window.setTimeout(() => {
+        arena.classList.remove("fighting");
+        void arena.offsetWidth;
+
+        if (resultado.resultado === "draw") {
+          arena.classList.add("draw");
+          resultBanner.textContent = "Empate: os dois ficaram de pé.";
+        } else if (resultado.vencedor === 1) {
+          arena.classList.add("left-wins");
+          resultBanner.textContent = `${fighter.nome} venceu e derrubou ${challenger.nome}.`;
+        } else {
+          arena.classList.add("right-wins");
+          resultBanner.textContent = `${challenger.nome} venceu e derrubou ${fighter.nome}.`;
+        }
+      }, 1900);
+    }
+
+    preencherSeletores();
+    document.getElementById("fight").addEventListener("click", rodar);
+    rodar();
+  </script>
+</body>
+</html>
